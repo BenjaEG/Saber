@@ -1,0 +1,7 @@
+# Secretos y datos: nunca al repo
+.env
+data/
+tokens.json
+admin-local.json
+*.bak*
+node_modules/

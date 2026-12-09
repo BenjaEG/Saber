@@ -1,0 +1,25 @@
+# Ejemplo para Traefik v3 con file provider: publica saber por HTTPS solo hacia la red interna.
+# Supone dos middlewares definidos en otro archivo del mismo provider:
+#   - una ipAllowList con las redes internas
+#   - encabezados de seguridad (HSTS, frame-ancestors, etc.)
+# encadenados en uno llamado "secured". Ajustá el dominio, el certificado y la IP del servidor.
+http:
+  routers:
+    saber:
+      entryPoints: websecure
+      rule: Host(`saber.ejemplo.com`)
+      middlewares:
+        - secured
+      service: saber
+      tls:
+        domains:
+          - main: "ejemplo.com"
+            sans:
+              - "*.ejemplo.com"
+
+  services:
+    saber:
+      loadBalancer:
+        servers:
+          - url: "http://10.0.0.20:8080"   # IP del servidor de saber
+        passHostHeader: true

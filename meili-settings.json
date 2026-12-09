@@ -1,0 +1,23 @@
+{
+  "searchableAttributes": ["titulo", "seccion", "resumen", "tags", "contenido"],
+  "filterableAttributes": ["estado", "tags", "autor", "interno", "nota"],
+  "sortableAttributes": ["fecha"],
+  "localizedAttributes": [{ "attributePatterns": ["*"], "locales": ["spa"] }],
+  "synonyms": {
+    "pbs": ["proxmox backup server"],
+    "proxmox backup server": ["pbs"],
+    "ad": ["active directory"],
+    "active directory": ["ad"],
+    "pve": ["proxmox"],
+    "vm": ["maquina virtual"],
+    "maquina virtual": ["vm"]
+  },
+  "embedders": {
+    "bge": {
+      "source": "ollama",
+      "url": "http://ollama:11434/api/embeddings",
+      "model": "bge-m3",
+      "documentTemplate": "{{doc.titulo}}. {{doc.seccion}}: {{doc.contenido|truncatewords: 400}}"
+    }
+  }
+}

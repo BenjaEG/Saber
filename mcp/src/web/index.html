@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>saber</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f6e66'/%3E%3Ctext x='16' y='23' font-family='sans-serif' font-size='19' font-weight='700' fill='white' text-anchor='middle'%3Es%3C/text%3E%3C/svg%3E">
+  <link rel="preload" href="/vendor/fuentes/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilo.css?v=7">
+  <script src="app.js?v=7" defer></script>
+</head>
+<body>
+  <header class="barra-superior" hidden>
+    <div class="contenedor">
+      <a class="marca" href="#/buscar"><span class="logo">s</span>saber</a>
+      <nav>
+        <a href="#/buscar" data-vista="buscar">Buscar</a>
+        <a href="#/explorar" data-vista="explorar">Explorar</a>
+        <a href="#/acceso" data-vista="acceso" hidden>Mi acceso</a>
+        <a href="#/admin" data-vista="admin" hidden>Administración</a>
+      </nav>
+      <div class="sesion">
+        <span class="avatar" id="avatar" aria-hidden="true"></span>
+        <span id="quien"></span>
+        <button type="button" id="salir" class="boton-texto">Salir</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="vista"></main>
+
+  <section id="login" class="login" hidden>
+    <form id="form-login" class="tarjeta">
+      <div class="marca grande"><span class="logo">s</span>saber</div>
+      <p class="sutil">Base de conocimiento del equipo de sistemas.</p>
+      <label for="usuario">Usuario</label>
+      <input id="usuario" name="usuario" autocomplete="username" required placeholder="Tu usuario de Windows">
+      <label for="password">Contraseña</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit">Entrar</button>
+      <p class="meta">Con tu cuenta del dominio. El acceso lo habilita un administrador.</p>
+      <p class="error" id="error-login" hidden></p>
+    </form>
+  </section>
+
+  <dialog id="dialogo"><div id="dialogo-cuerpo"></div></dialog>
+  <div id="aviso" class="aviso" role="status" hidden></div>
+</body>
+</html>

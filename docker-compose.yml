@@ -1,0 +1,90 @@
+# saber: base de conocimiento para IAs.
+# Gitea (notas en Markdown) + Meilisearch (búsqueda híbrida) + Ollama (embeddings) + servidor MCP y web.
+# Configuración en .env (copiá .env.example). Guía completa: docs/instalacion.md
+name: saber
+
+services:
+  gitea:
+    image: gitea/gitea:28.4.0
+    restart: unless-stopped
+    environment:
+      - USER_UID=1000
+      - USER_GID=1000
+      - GITEA__database__DB_TYPE=sqlite3
+      - GITEA__server__ROOT_URL=${GITEA_PUBLIC_URL:-http://localhost:3000}/
+      - GITEA__server__SSH_PORT=2222
+      # Sin asistente de instalación: los usuarios los crea scripts/configurar-gitea.sh.
+      - GITEA__security__INSTALL_LOCK=true
+      # Webhooks: Gitea 28 exige permitir explícitamente las IPs privadas; solo la red de Docker de saber (para llegar a mcp).
+      - GITEA__security__ALLOWED_HOST_LIST=${SABER_SUBRED:-172.30.0.0/16}
+    volumes:
+      - ./data/gitea:/data
+    ports:
+      - "3000:3000"
+      - "2222:22"
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.60.0
+    restart: unless-stopped
+    environment:
+      - MEILI_MASTER_KEY=${MEILI_MASTER_KEY:?Definí MEILI_MASTER_KEY en .env}
+      - MEILI_ENV=production
+      - MEILI_NO_ANALYTICS=true
+      # Meilisearch bloquea llamadas a IPs privadas: hace falta para llegar a Ollama.
+      - MEILI_EXPERIMENTAL_ALLOWED_IP_NETWORKS=${SABER_SUBRED:-172.30.0.0/16}
+    volumes:
+      - ./data/meili:/meili_data
+    ports:
+      - "127.0.0.1:7700:7700"   # nunca expuesto a la red
+
+  ollama:
+    image: ollama/ollama:0.40.21
+    restart: unless-stopped
+    environment:
+      - OLLAMA_KEEP_ALIVE=24h
+    volumes:
+      - ./data/ollama:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434" # nunca expuesto a la red
+
+  mcp:
+    build: ./mcp
+    image: saber-mcp:local
+    restart: unless-stopped
+    depends_on: [gitea, meilisearch, ollama]
+    # Si el AD solo se resuelve con los DNS internos, fijalos acá:
+    # dns: [10.0.0.10, 10.0.0.11]
+    # dns_search: [ejemplo.local]
+    environment:
+      - MEILI_URL=http://meilisearch:7700
+      - MEILI_KEY=${MEILI_MCP_KEY:?Corré scripts/inicializar.sh para crear MEILI_MCP_KEY}
+      - GITEA_URL=http://gitea:3000
+      - GITEA_TOKEN=${GITEA_TOKEN:?Definí GITEA_TOKEN (usuario mcp-bot) en .env}
+      - GITEA_ADMIN_TOKEN=${GITEA_ADMIN_TOKEN:-}
+      - KB_REPO=${KB_REPO:-saber/kb}
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET:?Definí WEBHOOK_SECRET en .env}
+      - TZ=${TZ:-America/Argentina/Buenos_Aires}
+      - TOKENS_FILE=/data/tokens.json
+      - ADMIN_INICIAL=${ADMIN_INICIAL:-}
+      - ADMIN_LOCAL_USUARIO=${ADMIN_LOCAL_USUARIO:-saber-admin}
+      - CORREO_DOMINIO=${CORREO_DOMINIO:-saber.local}
+      - LDAP_URLS=${LDAP_URLS:-}
+      - LDAP_DOMINIO=${LDAP_DOMINIO:-}
+      - LDAP_BASE_DN=${LDAP_BASE_DN:-}
+      - LDAP_VERIFICAR_TLS=${LDAP_VERIFICAR_TLS:-true}
+      - LDAP_BIND_USUARIO=${LDAP_BIND_USUARIO:-}
+      - LDAP_BIND_PASSWORD=${LDAP_BIND_PASSWORD:-}
+      - GITEA_PUBLIC_URL=${GITEA_PUBLIC_URL:-http://localhost:3000}
+      - MCP_PUBLIC_URL=${MCP_PUBLIC_URL:-http://localhost:8080/mcp}
+      - TRUST_PROXY=${TRUST_PROXY:-}
+      - GUIA_URL=${GUIA_URL:-}
+    volumes:
+      - ./data/mcp:/data
+    ports:
+      - "8080:8080"
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${SABER_SUBRED:-172.30.0.0/16}
